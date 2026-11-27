@@ -61,7 +61,36 @@ def run_priority(email: Email, lm: LMCallable) -> dict:
     * The function does not raise and does not modify ``email``.
     * Live: at least 85% agreement with tests/fixtures/priority_gold.json.
     """
-    raise NotImplementedError
+    system_prompt = """
+        You are an email classification assistant.
+        You classify emails based on their priority for the recipient, into one of three categories: urgent, normal, or ignore.
+        urgent -> The email requires immediate attention or action. It may contain time-sensitive information, requests, or issues that need to be addressed promptly.
+        normal -> The regular email, person to person, with no particular urgency.
+        ignore -> The email does not require attention. It may contain information that is purely informational or promotional. It is often auto-generated, spam, or otherwise not relevant to the recipient's immediate concerns.
+        Provide a brief reason for your classification. Format should be 'category -> reason'. Do not use category words in the reason part.
+    """
+    user_prompt = f"Classify the following email: {email}"
+    lm_reply = lm(
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+    )
+
+    import re
+
+    matches = re.findall(r"\b(urgent|normal|ignore)\b", lm_reply.lower())
+    reason = lm_reply.strip() if lm_reply.strip() else "No reason provided."
+
+    # turn matches into a set to remove duplicates
+    matches = set(matches)
+    if matches and len(matches) == 1:
+        category = matches.pop()
+    else:
+        category = "unknown"
+
+    result = {"category": category, "reason": reason}
+    return result
 
 
 def run_daily_digest(emails: list[Email], lm: LMCallable) -> str:
