@@ -29,7 +29,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional
 
-from cs329z_hw1.classifiers.priority import classify_email
+from cs329z_hw1.classifiers.priority import classify_email, generate_digest
 from cs329z_hw1.types import (
     AgentConfig,
     DocWindow,
@@ -81,7 +81,7 @@ def run_daily_digest(emails: list[Email], lm: LMCallable) -> str:
       site that email is about; it contains no term listed for the gold
       ignore emails.
     """
-    raise NotImplementedError
+    return generate_digest(emails, lm)
 
 
 def run_bm25_build(docs: list[str]) -> Any:
