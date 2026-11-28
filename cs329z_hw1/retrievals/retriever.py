@@ -18,7 +18,7 @@ def build_bm25_index(docs: list[str]):
 
     # map tokens to docs to frequences
     # index["freq"]['apple'][3] = 9
-    index["freq"] = {}
+    index["freq"] = defaultdict(dict)
     token_sum = 0
     for doc_id, doc in enumerate(docs):
         tokens = tokenize(doc)
@@ -32,8 +32,6 @@ def build_bm25_index(docs: list[str]):
 
         # calculate frequences
         for token in tokens:
-            if token not in index["freq"]:
-                index["freq"][token] = {}
             if doc_id not in index["freq"][token]:
                 index["freq"][token][doc_id] = 0
             index["freq"][token][doc_id] += 1
