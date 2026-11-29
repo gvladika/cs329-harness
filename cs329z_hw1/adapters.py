@@ -28,9 +28,11 @@ of this call.
 from __future__ import annotations
 
 
+import json
 from typing import Any, Callable, Optional
 
 from cs329z_hw1.classifiers.priority import classify_email, generate_digest
+from cs329z_hw1.retrievals.email_rag import answer_query
 from cs329z_hw1.retrievals.retriever import build_bm25_index, search_bm25
 from cs329z_hw1.types import (
     AgentConfig,
@@ -145,7 +147,8 @@ def run_email_qa(
       contain an accepted answer, and the ``support`` of every correct
       answer includes at least one gold email.
     """
-    raise NotImplementedError
+
+    return answer_query(question, search, lm)
 
 
 # ======================================================================
