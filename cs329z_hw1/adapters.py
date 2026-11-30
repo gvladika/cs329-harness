@@ -27,11 +27,10 @@ of this call.
 
 from __future__ import annotations
 
-
-import json
 from typing import Any, Callable, Optional
 
 from cs329z_hw1.classifiers.priority import classify_email, generate_digest
+from cs329z_hw1.registry import ToolRegistry
 from cs329z_hw1.retrievals.email_rag import answer_query
 from cs329z_hw1.retrievals.retriever import build_bm25_index, search_bm25
 from cs329z_hw1.types import (
@@ -180,7 +179,7 @@ def run_tool_registry(tools: list[ToolSpec]) -> Any:
       ``fn(**args)``: status "ok", ``content == str(return value)``.
     * The registry keeps working after any of these outcomes.
     """
-    raise NotImplementedError
+    return ToolRegistry(tools)
 
 
 def run_render_tools(schemas: list[dict]) -> str:
