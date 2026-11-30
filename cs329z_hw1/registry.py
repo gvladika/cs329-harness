@@ -5,20 +5,12 @@ from cs329z_hw1.types import ToolResult, ToolSpec
 
 class ToolRegistry:
     def __init__(self, init_tools: list[ToolSpec]) -> None:
-        self.tools: list[ToolSpec] = list(init_tools)
         self.tool_by_name: dict[str, ToolSpec] = {
-            tool.name: tool for tool in self.tools
+            tool.name: tool for tool in init_tools
         }
 
     def add_tool(self, tool_spec: ToolSpec) -> None:
-        if tool_spec.name not in self.tool_by_name:
-            self.tools.append(tool_spec)
-            self.tool_by_name[tool_spec.name] = tool_spec
-        else:
-            self.tools = [
-                tool_spec if t.name == tool_spec.name else t for t in self.tools
-            ]
-            self.tool_by_name[tool_spec.name] = tool_spec
+        self.tool_by_name[tool_spec.name] = tool_spec
 
     def schemas(self) -> list[dict]:
         return [
@@ -27,7 +19,7 @@ class ToolRegistry:
                 "description": t.description,
                 "parameters": t.parameters,
             }
-            for t in self.tools
+            for t in self.tool_by_name.values()
         ]
 
     def validate(self, name: str, args: dict) -> ToolResult | None:
