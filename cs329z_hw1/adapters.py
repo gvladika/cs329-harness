@@ -27,8 +27,6 @@ of this call.
 
 from __future__ import annotations
 
-import json
-import re
 from typing import Any, Callable, Optional
 
 from cs329z_hw1.classifiers.priority import classify_email, generate_digest
@@ -40,6 +38,7 @@ from cs329z_hw1.registry import (
 )
 from cs329z_hw1.retrievals.email_rag import answer_query
 from cs329z_hw1.retrievals.retriever import build_bm25_index, search_bm25
+from cs329z_hw1.session import AgentSession
 from cs329z_hw1.types import (
     AgentConfig,
     DocWindow,
@@ -354,7 +353,10 @@ def run_agent_session(
     * Nothing in a tool result changes the mode, the approval policy or
       the deny rules.
     """
-    raise NotImplementedError
+
+    tool_registry = ToolRegistry(tools)
+    session = AgentSession(lm, tool_registry, config)
+    return session
 
 
 def run_build_doc_index(docs: list[dict]) -> Any:

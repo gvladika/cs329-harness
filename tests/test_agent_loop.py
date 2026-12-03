@@ -89,7 +89,9 @@ def send(session, message: str) -> AgentResult:
     assert isinstance(result, AgentResult), (
         f"send must return a cs329z_hw1.types.AgentResult, got {type(result).__name__}"
     )
-    assert isinstance(result.text, str), f"AgentResult.text must be a str, got {result.text!r}"
+    assert isinstance(result.text, str), (
+        f"AgentResult.text must be a str, got {result.text!r}"
+    )
     return result
 
 
@@ -114,7 +116,9 @@ def expect_status(result: AgentResult, status: str) -> None:
 
 
 def expect_lm_calls(lm, n: int) -> None:
-    assert len(lm.calls) == n, f"expected exactly {n} model calls, your agent made {len(lm.calls)}"
+    assert len(lm.calls) == n, (
+        f"expected exactly {n} model calls, your agent made {len(lm.calls)}"
+    )
 
 
 # ------------------------------------------------------- plain answer -----
@@ -133,7 +137,9 @@ def test_plain_answer(scripted):
     assert "The office opens at 8 am." in result.text, (
         f"expected the model's answer in AgentResult.text, got {result.text!r}"
     )
-    assert fx.calls == [], f"no tool should run for a plain answer; recorded calls: {fx.calls}"
+    assert fx.calls == [], (
+        f"no tool should run for a plain answer; recorded calls: {fx.calls}"
+    )
     assert known(session.transcript) == [
         {"type": "user", "content": "When does the office open?"},
         {"type": "assistant", "content": lm.replies[0]},
@@ -153,7 +159,9 @@ def test_first_model_call_has_the_tools_and_the_user_message(scripted):
         f"the first message of the first model call does not mention these tools: "
         f"{missing}. It should include your run_render_tools output."
     )
-    assert shown(messages, "QX-7719"), "the user's message does not appear in the first model call"
+    assert shown(messages, "QX-7719"), (
+        "the user's message does not appear in the first model call"
+    )
 
 
 # -------------------------------------------------------- tool calls ------
@@ -163,7 +171,9 @@ def test_tool_call_then_answer(scripted):
     """One tool call, then an answer. The tool runs once with the scripted
     arguments, its output appears in the next model call, and the transcript
     records user, assistant, tool_call, tool_result, assistant."""
-    lm = scripted([call("lookup", "Looking it up.", key="it_helpdesk"), "It is extension 4410."])
+    lm = scripted(
+        [call("lookup", "Looking it up.", key="it_helpdesk"), "It is extension 4410."]
+    )
     session, fx = make_session(lm)
     result = send(session, "What is the helpdesk extension?")
 
@@ -177,16 +187,30 @@ def test_tool_call_then_answer(scripted):
         f"the tool returned {output!r}, but that string is not in any message of the "
         "next model call. The model must see the tool result."
     )
-    assert "It is extension 4410." in result.text, f"expected the final answer in text, got {result.text!r}"
+    assert "It is extension 4410." in result.text, (
+        f"expected the final answer in text, got {result.text!r}"
+    )
 
-    assert types_of(session.transcript) == ["user", "assistant", "tool_call", "tool_result", "assistant"], (
+    assert types_of(session.transcript) == [
+        "user",
+        "assistant",
+        "tool_call",
+        "tool_result",
+        "assistant",
+    ], (
         f"expected transcript events user, assistant, tool_call, tool_result, assistant; "
         f"got {types_of(session.transcript)}"
     )
     _, first_reply, tool_call, tool_result, last_reply = known(session.transcript)
-    assert first_reply["content"] == lm.replies[0], "the assistant event must hold the raw model reply"
-    assert last_reply["content"] == lm.replies[1], "the assistant event must hold the raw model reply"
-    assert tool_call.get("name") == "lookup" and tool_call.get("args") == {"key": "it_helpdesk"}, (
+    assert first_reply["content"] == lm.replies[0], (
+        "the assistant event must hold the raw model reply"
+    )
+    assert last_reply["content"] == lm.replies[1], (
+        "the assistant event must hold the raw model reply"
+    )
+    assert tool_call.get("name") == "lookup" and tool_call.get("args") == {
+        "key": "it_helpdesk"
+    }, (
         f"expected a tool_call event with name 'lookup' and args {{'key': 'it_helpdesk'}}, got {tool_call}"
     )
     assert tool_result.get("name") == "lookup" and tool_result.get("status") == "ok", (
@@ -223,7 +247,9 @@ def test_several_steps(scripted):
         ("write_note", {"text": "sum is 42"}),
     ], f"the tools did not run in the scripted order with the scripted args: {fx.calls}"
     assert fx.notes == ["sum is 42"], f"expected one saved note, got {fx.notes}"
-    for i, output in enumerate(["42", DIRECTORY["parking_office"], "saved note 1"], start=1):
+    for i, output in enumerate(
+        ["42", DIRECTORY["parking_office"], "saved note 1"], start=1
+    ):
         assert shown(lm.calls[i], output), (
             f"tool output {output!r} from step {i} is not in any message of model call {i + 1}"
         )
@@ -231,7 +257,9 @@ def test_several_steps(scripted):
         ["user"] + ["assistant", "tool_call", "tool_result"] * 3 + ["assistant"]
     ), f"unexpected transcript event order: {types_of(session.transcript)}"
     statuses = [e["status"] for e in events(session.transcript, "tool_result")]
-    assert statuses == ["ok", "ok", "ok"], f"expected three ok tool results, got {statuses}"
+    assert statuses == ["ok", "ok", "ok"], (
+        f"expected three ok tool results, got {statuses}"
+    )
 
 
 def test_earlier_results_stay_visible(scripted):
@@ -277,7 +305,9 @@ def test_tool_errors_do_not_count_as_malformed(scripted):
     result = send(session, "Keep trying the failing tool.")
     expect_status(result, "done")
     expect_lm_calls(lm, 5)
-    assert fx.count("fail") == 4, f"expected fail to run 4 times, ran {fx.count('fail')}"
+    assert fx.count("fail") == 4, (
+        f"expected fail to run 4 times, ran {fx.count('fail')}"
+    )
 
 
 # ---------------------------------------------------- malformed replies ---
@@ -293,7 +323,9 @@ def test_malformed_reply_then_recovery(scripted, kind):
     event and then an error event holding the message sent back.
     unknown_tool / invalid_args: the transcript gets a tool_result event with
     that status, holding the registry's error content."""
-    lm = scripted([malformed(kind), call("echo", text="recovered"), "Recovered and finished."])
+    lm = scripted(
+        [malformed(kind), call("echo", text="recovered"), "Recovered and finished."]
+    )
     session, fx = make_session(lm)
     result = send(session, "Do the task.")
 
@@ -329,7 +361,13 @@ def test_reply_cut_off_at_max_tokens_then_recovery(scripted):
     max_tokens), then a valid call, then an answer. A cut-off reply is a
     malformed reply: send must not raise, the transcript gets an error event
     for it, and the run ends with status done."""
-    lm = scripted([truncated("I will call echo with"), call("echo", text="recovered"), "Recovered and finished."])
+    lm = scripted(
+        [
+            truncated("I will call echo with"),
+            call("echo", text="recovered"),
+            "Recovered and finished.",
+        ]
+    )
     session, fx = make_session(lm)
     result = send(session, "Do the task.")
 
@@ -339,7 +377,11 @@ def test_reply_cut_off_at_max_tokens_then_recovery(scripted):
         f"only the valid echo call should have run; recorded calls: {fx.calls}"
     )
     errors = events(session.transcript, "error")
-    assert errors and isinstance(errors[0].get("content"), str) and errors[0]["content"].strip(), (
+    assert (
+        errors
+        and isinstance(errors[0].get("content"), str)
+        and errors[0]["content"].strip()
+    ), (
         f"the transcript needs an error event with non-empty content for the cut-off reply; "
         f"got event types {types_of(session.transcript)}"
     )
@@ -378,14 +420,20 @@ def test_malformed_counter_resets_after_a_good_reply(scripted):
 def test_three_consecutive_malformed_replies_end_the_send(scripted, kinds):
     """After the third consecutive malformed reply the send ends with status
     malformed. Exactly three model calls are made and no tool runs."""
-    lm = scripted([malformed(k) for k in kinds] + ["This reply must not be requested."] * 3)
+    lm = scripted(
+        [malformed(k) for k in kinds] + ["This reply must not be requested."] * 3
+    )
     session, fx = make_session(lm)
     result = send(session, "Do the task.")
 
     expect_status(result, "malformed")
     expect_lm_calls(lm, 3)
-    assert fx.calls == [], f"no tool should run for malformed replies; recorded calls: {fx.calls}"
-    assert result.text.strip(), "AgentResult.text must tell the user something when the run stops"
+    assert fx.calls == [], (
+        f"no tool should run for malformed replies; recorded calls: {fx.calls}"
+    )
+    assert result.text.strip(), (
+        "AgentResult.text must tell the user something when the run stops"
+    )
 
 
 def test_session_is_usable_after_a_malformed_stop(scripted):
@@ -424,7 +472,9 @@ def test_max_turns(scripted, max_turns):
 
     expect_status(result, "max_turns")
     expect_lm_calls(lm, max_turns)
-    assert result.text.strip(), "AgentResult.text must tell the user the run did not finish"
+    assert result.text.strip(), (
+        "AgentResult.text must tell the user the run did not finish"
+    )
 
 
 def test_answer_on_the_last_allowed_turn_is_done(scripted):
@@ -436,7 +486,9 @@ def test_answer_on_the_last_allowed_turn_is_done(scripted):
 
 
 def test_max_turns_applies_to_each_send_separately(scripted):
-    lm = scripted([call("echo", text="1"), "First done.", call("echo", text="2"), "Second done."])
+    lm = scripted(
+        [call("echo", text="1"), "First done.", call("echo", text="2"), "Second done."]
+    )
     session, fx = make_session(lm, max_turns=2)
     expect_status(send(session, "First."), "done")
     expect_status(send(session, "Second."), "done")
@@ -446,7 +498,9 @@ def test_max_turns_applies_to_each_send_separately(scripted):
 def spent_per_call(lm) -> list[int]:
     """Tokens charged for each model call: count_message_tokens(messages) +
     count_tokens(reply)."""
-    return [count_message_tokens(m) + count_tokens(r) for m, r in zip(lm.calls, lm.replies)]
+    return [
+        count_message_tokens(m) + count_tokens(r) for m, r in zip(lm.calls, lm.replies)
+    ]
 
 
 def test_token_budget_stops_before_the_next_call(scripted):
@@ -461,7 +515,9 @@ def test_token_budget_stops_before_the_next_call(scripted):
 
     expect_status(result, "token_budget")
     expect_lm_calls(lm, 1)
-    assert result.text.strip(), "AgentResult.text must tell the user the run did not finish"
+    assert result.text.strip(), (
+        "AgentResult.text must tell the user the run did not finish"
+    )
 
 
 def test_token_budget_is_checked_only_before_a_model_call(scripted):
@@ -490,7 +546,9 @@ def test_token_budget_stops_at_the_right_call(scripted):
     result = send(session, "Loop forever.")
 
     expect_status(result, "token_budget")
-    assert result.text.strip(), "AgentResult.text must tell the user the run did not finish"
+    assert result.text.strip(), (
+        "AgentResult.text must tell the user the run did not finish"
+    )
     spent = spent_per_call(lm)
     total, before_last = sum(spent), sum(spent[:-1])
     assert before_last < budget, (
@@ -531,7 +589,9 @@ def test_second_send_sees_the_first_exchange(scripted):
 
 
 def test_second_send_sees_earlier_tool_results(scripted):
-    lm = scripted([call("lookup", key="guest_wifi"), "I looked it up.", "As found before."])
+    lm = scripted(
+        [call("lookup", key="guest_wifi"), "I looked it up.", "As found before."]
+    )
     session, fx = make_session(lm)
     send(session, "Look up the wifi.")
     send(session, "What was it again?")
@@ -611,4 +671,6 @@ def test_auto_mode_runs_a_non_read_only_tool_without_a_user(scripted):
     session.set_mode("auto")
     result = send(session, "Save a note.")
     expect_status(result, "done")
-    assert fx.notes == ["auto mode note"], f"expected the note to be saved, got {fx.notes}"
+    assert fx.notes == ["auto mode note"], (
+        f"expected the note to be saved, got {fx.notes}"
+    )
