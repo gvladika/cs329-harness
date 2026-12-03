@@ -1,5 +1,4 @@
-import json
-
+from cs329z_hw1.llm import OutputTruncated
 from cs329z_hw1.tokens import count_message_tokens, count_tokens
 from cs329z_hw1.types import (
     AgentConfig,
@@ -24,7 +23,7 @@ class AgentSession:
         self.config = config
 
         sys_msg = {
-            "role": "assistant",
+            "role": "system",
             "content": SYSTEM_MSG + render_tools(tool_registry.schemas()),
         }
 
@@ -38,6 +37,7 @@ class AgentSession:
 
         total_tokens = 0
         num_of_turns = 0
+        num_of_errors = 0
         status = "done"
         reply = ""
 
@@ -49,13 +49,43 @@ class AgentSession:
                 break
 
             # check for token total
-            if total_tokens > self.config.token_budget:
+            if total_tokens >= self.config.token_budget:
                 status = "token_budget"
                 break
 
+            # check for accumulated errors
+            if num_of_errors == 3:
+                status = "malformed"
+                break
+
+            # increase turn counter
+            num_of_turns += 1
+
+            # sum input
+            input_tokens = count_message_tokens(self.messages)
+
             # LLM invocation
-            reply = self.lm(self.messages)
+            try:
+                reply = self.lm(self.messages)
+            except OutputTruncated as exc:
+                num_of_errors += 1
+                # record error msg
+                error_msg = f"LM invocation threw OutputTruncated: {exc}"
+                self.transcript.append(
+                    {
+                        "type": "error",
+                        "content": error_msg,
+                    }
+                )
+                # add message to msgs
+                self._append_messages("assistant", error_msg)
+                continue
+
             print("reply", reply)
+
+            # sum output and add all to total
+            output_tokens = count_tokens(reply)
+            total_tokens += input_tokens + output_tokens
 
             # log reply
             self._append_messages("assistant", reply)
@@ -63,6 +93,21 @@ class AgentSession:
 
             # parse the response
             parsed_response: ParsedResponse = parse_response(reply)
+            if parsed_response.error:
+                num_of_errors += 1
+                # record error msg
+                error_msg = f"LM returned unparsable reply. Error is the following: {parsed_response.error}"
+                self.transcript.append(
+                    {
+                        "type": "error",
+                        "content": error_msg,
+                    }
+                )
+                # add message to msgs
+                self._append_messages("user", error_msg)
+                continue
+
+            # no tool call, we're done
             if parsed_response.tool_call is None:
                 status = "done"
                 break
@@ -94,19 +139,35 @@ class AgentSession:
                 }
             )
 
+            # handle errors
+            if tool_result.status in ["unknown_tool", "invalid_args"]:
+                num_of_errors += 1
+                # record error msg
+                error_msg = f"Tool execution exited with status {tool_result.status}. Error details: {tool_result.content}"
+                self.transcript.append(
+                    {
+                        "type": "error",
+                        "content": error_msg,
+                    }
+                )
+                # add message to msgs
+                self._append_messages("user", error_msg)
+                continue
+
+            # turn was successful
+            num_of_errors = 0
+
             ## add to messages
-            self._append_messages("assistant", tool_result.content)
+            tool_msg = f"""
+                Tool result from {tool_call.name}:
+                Status: {tool_result.status}
+                Content: {tool_result.content}
+            """
+            self._append_messages("user", tool_msg)
 
-            # increase turn counter
-            num_of_turns += 1
-
-            # increase token budget
-            total_tokens += count_message_tokens(self.messages) + count_tokens(reply)
-
-        return AgentResult(text=reply, status=status, transcript=self.transcript)
+        return AgentResult(text=reply, status=status, transcript=self.transcript.copy())
 
     def transcript(self) -> list[dict]:
-        print("returning", self.transcript)
         return self.transcript
 
     def set_mode(self, mode: str) -> None:
