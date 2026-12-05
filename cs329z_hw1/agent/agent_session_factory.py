@@ -1,12 +1,7 @@
 from typing import Optional
 
 from cs329z_hw1.agent.tools.docs import read_doc, search_docs
-from cs329z_hw1.agent.tools.emails import (
-    daily_digest,
-    email_qa,
-    read_email,
-    search_emails,
-)
+from cs329z_hw1.agent.tools.emails import EmailTools
 from cs329z_hw1.agent.tools.interactive import ask_user
 from cs329z_hw1.agent.tools.memory import recall, remember
 from cs329z_hw1.agent.tools.terminal import (
@@ -55,11 +50,12 @@ def _compose_cardinal_tools() -> list[ToolSpec]:
 
 
 def _function_registry() -> dict:
+    email_tools = EmailTools()
     return {
-        "search_emails": search_emails,
-        "read_email": read_email,
-        "email_qa": email_qa,
-        "daily_digest": daily_digest,
+        "search_emails": email_tools.search_emails,
+        "read_email": email_tools.read_email,
+        "email_qa": email_tools.email_qa,
+        "daily_digest": email_tools.daily_digest,
         "search_docs": search_docs,
         "read_doc": read_doc,
         "run_terminal": run_terminal,
