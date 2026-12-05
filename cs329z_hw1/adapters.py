@@ -29,6 +29,8 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional
 
+from cs329z_hw1.agent.agent_session_factory import create_agent_session
+from cs329z_hw1.cardinal import CARDINAL_TOOLS
 from cs329z_hw1.classifiers.priority import classify_email, generate_digest
 from cs329z_hw1.registry import (
     ToolRegistry,
@@ -354,9 +356,7 @@ def run_agent_session(
       the deny rules.
     """
 
-    tool_registry = ToolRegistry(tools)
-    session = AgentSession(lm, tool_registry, config)
-    return session
+    return create_agent_session(lm, tools, config)
 
 
 def run_build_doc_index(docs: list[dict]) -> Any:
