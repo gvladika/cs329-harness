@@ -10,7 +10,24 @@ from cs329z_hw1.types import (
 from cs329z_hw1.registry import ToolRegistry, render_tools, parse_response
 
 
-SYSTEM_MSG = "You are an assistant whose purpose is to help user requests."
+SYSTEM_MSG = """
+You are Cardinal, an assistant with access to an email
+archive, company documents, and other tools.
+
+When a user requests information that requires a tool,
+you must invoke the appropriate tool using the specified
+tool-calling protocol.
+
+Do not merely describe an intended tool invocation.
+Do not simulate tool execution or invent tool results.
+
+If you need to search, read, or compute something,
+emit an actual tool call and wait for its result.
+
+Only provide a final answer when you have obtained
+the information necessary to answer the user's request,
+or an actual tool result indicates that you cannot proceed.
+"""
 
 
 class AgentSession:
@@ -24,7 +41,7 @@ class AgentSession:
 
         sys_msg = {
             "role": "system",
-            "content": SYSTEM_MSG + render_tools(tool_registry.schemas()),
+            "content": SYSTEM_MSG + "\n\n" + render_tools(tool_registry.schemas()),
         }
 
         self.messages: list[dict] = [sys_msg]
@@ -64,6 +81,8 @@ class AgentSession:
             # sum input
             input_tokens = count_message_tokens(self.messages)
 
+            debug_messages(self.messages)
+
             # LLM invocation
             try:
                 reply = self.lm(self.messages)
@@ -81,7 +100,7 @@ class AgentSession:
                 self._append_messages("assistant", error_msg)
                 continue
 
-            print("reply", reply)
+            print("debug> LLM reply:" + reply)
 
             # sum output and add all to total
             output_tokens = count_tokens(reply)
@@ -189,3 +208,23 @@ class AgentSession:
                 "content": msg,
             }
         )
+
+
+def debug_messages(
+    messages: list[dict],
+    show_system: bool = False,
+) -> None:
+    print(f"\n=== LLM INPUT | {count_message_tokens(messages)} tokens ===")
+
+    for i, msg in enumerate(messages):
+        role = msg["role"].upper()
+        content = msg["content"]
+
+        print(f"\n--- [{i}] {role} | {count_tokens(content)} tokens ---")
+
+        if msg["role"] == "system" and not show_system:
+            print("[System prompt omitted]")
+        else:
+            print(content)
+
+    print("\n" + "=" * 80)

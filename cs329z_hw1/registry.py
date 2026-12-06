@@ -62,15 +62,18 @@ class ToolRegistry:
 def render_tools(schemas: list[dict]) -> str:
 
     reply = textwrap.dedent(f"""\
-        You have access to the following tools. When a tool is appropriate or requested, call it by outputting a single <tool_call> tag containing a JSON object with "name" (str) and "args" (dict):
+PROTOCOL FOR EMITTING TOOL CALLS:
+When a tool is appropriate or requested, call it by outputting a single <tool_call> tag containing a JSON object with "name" (str) and "args" (dict):
 
-        <tool_call>{{"name": "tool_name", "args": {{"arg_name": "value"}}}}</tool_call>
+<tool_call>{{"name": "tool_name", "args": {{"arg_name": "value"}}}}</tool_call>
 
-        Only use tool names and argument keys/types allowed by the schemas below. Do not invent tools or arguments.
+Only use tool names and argument keys/types allowed by the schemas below. Do not invent tools or arguments.
 
-        Available tools:
+There should be only one tool call in the reply!
+
+You have access to the following tools. :
         {json.dumps(schemas, indent=2)}
-    """)
+""")
 
     return reply
 

@@ -19,7 +19,8 @@ def create_agent_session(
     config: AgentConfig,
 ) -> AgentSession:
     if tools is None:
-        session_tools = _compose_cardinal_tools()
+        aux_lm = config.aux_lm if config.aux_lm is not None else lm
+        session_tools = _compose_cardinal_tools(aux_lm)
     else:
         session_tools = tools.copy()
         if config.user is not None:
@@ -39,27 +40,39 @@ def create_agent_session(
     return agent_session
 
 
-def _compose_cardinal_tools() -> list[ToolSpec]:
-    freg = _function_registry()
+def _compose_cardinal_tools(aux_lm: LMCallable) -> list[ToolSpec]:
+    freg = _function_registry(aux_lm)
 
     c_tools = [
-        cardinal_spec(tool_name, f"Tool used for {tool_name}", freg[tool_name])
+        cardinal_spec(tool_name, freg[tool_name]["desc"], freg[tool_name]["func"])
         for tool_name in CARDINAL_TOOLS
     ]
     return c_tools
 
 
-def _function_registry() -> dict:
-    email_tools = EmailTools()
+def _function_registry(aux_lm: LMCallable) -> dict:
+    email_tools = EmailTools(aux_lm)
     return {
-        "search_emails": email_tools.search_emails,
-        "read_email": email_tools.read_email,
-        "email_qa": email_tools.email_qa,
-        "daily_digest": email_tools.daily_digest,
-        "search_docs": search_docs,
-        "read_doc": read_doc,
-        "run_terminal": run_terminal,
-        "remember": remember,
-        "recall": recall,
-        "ask_user": ask_user,
+        "search_emails": {
+            "desc": "Search the email archive using BM25 keyword retrieval. Returns ranked matching emails with IDs, subjects, senders, dates.",
+            "func": email_tools.search_emails,
+        },
+        "read_email": {
+            "desc": "Retrieve the full contents of an email by its unique email ID.",
+            "func": email_tools.read_email,
+        },
+        "email_qa": {
+            "desc": "Answer factual questions about the email archive using up to three retrieval hops. Returns an answer and supporting email IDs.",
+            "func": email_tools.email_qa,
+        },
+        "daily_digest": {
+            "desc": "Generate a prioritized summary of all emails from a specified date in YYYY-MM-DD format.",
+            "func": email_tools.daily_digest,
+        },
+        "search_docs": {"desc": "defwe", "func": search_docs},
+        "read_doc": {"desc": "defwe", "func": read_doc},
+        "run_terminal": {"desc": "defwe", "func": run_terminal},
+        "remember": {"desc": "defwe", "func": remember},
+        "recall": {"desc": "defwe", "func": recall},
+        "ask_user": {"desc": "defwe", "func": ask_user},
     }

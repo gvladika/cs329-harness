@@ -9,7 +9,6 @@ def answer_query(
     search: Callable[[str, int], list[Email]],
     lm: LMCallable,
 ) -> dict:
-
     system_prompt = """
       You're an assistant whose job is to answer the question given the list of emails.
       Either you can get an answer or you cannot. 
@@ -47,8 +46,6 @@ def answer_query(
 
         # return if can't parse
         if "q_answer_found" not in lm_reply:
-            print("Invalid format received")
-            print(lm_reply)
             return {"answer": None, "support": []}
 
         reply = json.loads(lm_reply)
