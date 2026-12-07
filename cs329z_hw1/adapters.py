@@ -27,10 +27,10 @@ of this call.
 
 from __future__ import annotations
 
+import json
 from typing import Any, Callable, Optional
 
 from cs329z_hw1.agent.agent_session_factory import create_agent_session
-from cs329z_hw1.cardinal import CARDINAL_TOOLS
 from cs329z_hw1.classifiers.priority import classify_email, generate_digest
 from cs329z_hw1.registry import (
     ToolRegistry,
@@ -40,7 +40,6 @@ from cs329z_hw1.registry import (
 )
 from cs329z_hw1.retrievals.email_rag import answer_query
 from cs329z_hw1.retrievals.retriever import build_bm25_index, search_bm25
-from cs329z_hw1.session import AgentSession
 from cs329z_hw1.types import (
     AgentConfig,
     DocWindow,
@@ -369,7 +368,15 @@ def run_build_doc_index(docs: list[dict]) -> Any:
     it to both; your ``search_docs`` and ``read_doc`` tools should build it
     the first time a tool needs it and share it.
     """
-    raise NotImplementedError
+    docs_list_str: list[str] = []
+    docs_by_id = {}
+    for idx, doc in enumerate(docs):
+        docs_list_str.append(json.dumps(doc))
+        docs_by_id[idx] = doc
+
+    index = build_bm25_index(docs_list_str)
+    index["docs_by_id"] = docs_by_id
+    return index
 
 
 def run_search_docs(index: Any, query: str, k: int = 5) -> list[SearchResult]:
@@ -386,7 +393,21 @@ def run_search_docs(index: Any, query: str, k: int = 5) -> list[SearchResult]:
       document and its snippet contains the word.
     * The same call returns the same results every time.
     """
-    raise NotImplementedError
+    bm25_result: list[tuple[int, float]] = search_bm25(index, query, k)
+
+    print(f"bm25_result: {bm25_result}")
+    docs_by_id = index["docs_by_id"]
+    search_results = []
+    for b in bm25_result:
+        doc = docs_by_id[b[0]]
+        print(f"doc: {doc}")
+        search_result = SearchResult(
+            doc_id=doc["doc_id"],
+            title=doc["title"],
+            snippet=doc["text"][:100],
+        )
+        search_results.append(search_result)
+    return search_results
 
 
 def run_read_doc(index: Any, doc_id: str, start_line: int = 1) -> DocWindow:
