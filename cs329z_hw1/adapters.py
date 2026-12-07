@@ -51,6 +51,8 @@ from cs329z_hw1.types import (
     ToolSpec,
 )
 
+from cs329z_hw1.agent.tools.docs import DocsTool
+
 
 # ======================================================================
 # Part 1: LLM pipelines
@@ -368,15 +370,10 @@ def run_build_doc_index(docs: list[dict]) -> Any:
     it to both; your ``search_docs`` and ``read_doc`` tools should build it
     the first time a tool needs it and share it.
     """
-    docs_list_str: list[str] = []
-    docs_by_id = {}
-    for idx, doc in enumerate(docs):
-        docs_list_str.append(json.dumps(doc))
-        docs_by_id[idx] = doc
 
-    index = build_bm25_index(docs_list_str)
-    index["docs_by_id"] = docs_by_id
-    return index
+    docs_tool = DocsTool(docs)
+    docs_tool.build_docs_index()
+    return docs_tool.get_index()
 
 
 def run_search_docs(index: Any, query: str, k: int = 5) -> list[SearchResult]:
