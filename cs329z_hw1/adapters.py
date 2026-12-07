@@ -410,4 +410,5 @@ def run_read_doc(index: Any, doc_id: str, start_line: int = 1) -> DocWindow:
     * An unknown ``doc_id``, or a ``start_line`` outside
       ``1..total_lines``, raises ValueError or LookupError.
     """
-    raise NotImplementedError
+    docs_tool: DocsTool = index
+    return docs_tool.read_doc(doc_id, start_line)

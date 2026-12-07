@@ -1,6 +1,5 @@
 from typing import Optional
 
-from cs329z_hw1.agent.tools.docs import read_doc
 from cs329z_hw1.agent.tools.emails import EmailTools
 from cs329z_hw1.agent.tools.docs import DocsTool
 from cs329z_hw1.agent.tools.interactive import ask_user
@@ -75,7 +74,10 @@ def _function_registry(aux_lm: LMCallable) -> dict:
             "desc": "Search the docs using BM25 keyword retrieval. Returns ranked matching docs with IDs, titles and shor snippets.",
             "func": docs_tools.search_docs,
         },
-        "read_doc": {"desc": "defwe", "func": read_doc},
+        "read_doc": {
+            "desc": "Retrieve the one part of contents of a doc by its unique doc id. Returns DocWindow object with the retrieved text, along with start line, end line and total number of lines",
+            "func": docs_tools.read_doc,
+        },
         "run_terminal": {"desc": "defwe", "func": run_terminal},
         "remember": {"desc": "defwe", "func": remember},
         "recall": {"desc": "defwe", "func": recall},
