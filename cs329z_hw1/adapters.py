@@ -373,7 +373,7 @@ def run_build_doc_index(docs: list[dict]) -> Any:
 
     docs_tool = DocsTool(docs)
     docs_tool.build_docs_index()
-    return docs_tool.get_index()
+    return docs_tool
 
 
 def run_search_docs(index: Any, query: str, k: int = 5) -> list[SearchResult]:
@@ -390,21 +390,8 @@ def run_search_docs(index: Any, query: str, k: int = 5) -> list[SearchResult]:
       document and its snippet contains the word.
     * The same call returns the same results every time.
     """
-    bm25_result: list[tuple[int, float]] = search_bm25(index, query, k)
-
-    print(f"bm25_result: {bm25_result}")
-    docs_by_id = index["docs_by_id"]
-    search_results = []
-    for b in bm25_result:
-        doc = docs_by_id[b[0]]
-        print(f"doc: {doc}")
-        search_result = SearchResult(
-            doc_id=doc["doc_id"],
-            title=doc["title"],
-            snippet=doc["text"][:100],
-        )
-        search_results.append(search_result)
-    return search_results
+    docs_tool: DocsTool = index
+    return docs_tool.search(query, k)
 
 
 def run_read_doc(index: Any, doc_id: str, start_line: int = 1) -> DocWindow:
