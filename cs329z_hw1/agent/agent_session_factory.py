@@ -1,7 +1,8 @@
 from typing import Optional
 
-from cs329z_hw1.agent.tools.docs import read_doc, search_docs
+from cs329z_hw1.agent.tools.docs import read_doc
 from cs329z_hw1.agent.tools.emails import EmailTools
+from cs329z_hw1.agent.tools.docs import DocsTool
 from cs329z_hw1.agent.tools.interactive import ask_user
 from cs329z_hw1.agent.tools.memory import recall, remember
 from cs329z_hw1.agent.tools.terminal import (
@@ -52,6 +53,7 @@ def _compose_cardinal_tools(aux_lm: LMCallable) -> list[ToolSpec]:
 
 def _function_registry(aux_lm: LMCallable) -> dict:
     email_tools = EmailTools(aux_lm)
+    docs_tools = DocsTool()
     return {
         "search_emails": {
             "desc": "Search the email archive using BM25 keyword retrieval. Returns ranked matching emails with IDs, subjects, senders, dates.",
@@ -69,7 +71,10 @@ def _function_registry(aux_lm: LMCallable) -> dict:
             "desc": "Generate a prioritized summary of all emails from a specified date in YYYY-MM-DD format.",
             "func": email_tools.daily_digest,
         },
-        "search_docs": {"desc": "defwe", "func": search_docs},
+        "search_docs": {
+            "desc": "Search the docs using BM25 keyword retrieval. Returns ranked matching docs with IDs, titles and shor snippets.",
+            "func": docs_tools.search_docs,
+        },
         "read_doc": {"desc": "defwe", "func": read_doc},
         "run_terminal": {"desc": "defwe", "func": run_terminal},
         "remember": {"desc": "defwe", "func": remember},

@@ -391,7 +391,7 @@ def run_search_docs(index: Any, query: str, k: int = 5) -> list[SearchResult]:
     * The same call returns the same results every time.
     """
     docs_tool: DocsTool = index
-    return docs_tool.search(query, k)
+    return docs_tool.search_docs(query, k)
 
 
 def run_read_doc(index: Any, doc_id: str, start_line: int = 1) -> DocWindow:
