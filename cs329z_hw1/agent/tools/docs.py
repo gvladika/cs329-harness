@@ -74,7 +74,7 @@ class DocsTool:
             doc_id=doc_id,
             start_line=start_line,
             end_line=end_line,
-            total_lines=len(doc),
+            total_lines=len(doc.text),
             text=doc.text[start_line:end_line],
         )
 
