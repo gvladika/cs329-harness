@@ -57,25 +57,24 @@ class DocsTool:
             raise LookupError(f"No doc found with doc_id = {doc_id}")
 
         lines = doc.text.splitlines()
+
         if start_line < 1 or start_line > len(lines):
             raise ValueError(f"Invalid start line {start_line}")
 
-        total_tokens = 0
-        end_line = start_line
-        while True:
-            tcnt = count_tokens(lines[end_line])
-            if total_tokens + tcnt < 1500:
-                total_tokens += tcnt
-                end_line += 1
-            else:
+        i = 0
+        while start_line - 1 + i < len(lines):
+            candidate = "\n".join(lines[start_line - 1 : start_line + i])
+            if count_tokens(candidate) > 1500:
                 break
+
+            i += 1
 
         return DocWindow(
             doc_id=doc_id,
             start_line=start_line,
-            end_line=end_line,
-            total_lines=len(doc.text),
-            text=doc.text[start_line:end_line],
+            end_line=start_line - 1 + i,
+            total_lines=len(lines),
+            text="\n".join(lines[start_line - 1 : start_line - 1 + i]),
         )
 
     def _load_docs_lazy(self, dict_docs: list[dict] | None = None) -> None:

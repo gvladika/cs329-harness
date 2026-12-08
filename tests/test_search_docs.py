@@ -43,7 +43,9 @@ from tests.thresholds import SEARCH_DOCS_MAX_RESULT_TOKENS, SEARCH_DOCS_MIN_ACCU
 
 SNIPPET_MAX_TOKENS = 150  # count_tokens(snippet), about 600 characters
 WINDOW_MAX_TOKENS = 1500  # count_tokens(window["text"]), about 6000 characters
-SNIPPET_SHARED_RUN = 4  # a snippet must share this many consecutive tokens with its document
+SNIPPET_SHARED_RUN = (
+    4  # a snippet must share this many consecutive tokens with its document
+)
 
 QUERIES = [
     "parental leave",
@@ -107,8 +109,12 @@ def single_document_terms(limit: int = 6) -> list[tuple[str, str]]:
 def test_search_results_have_the_right_shape_and_point_to_real_documents(query):
     docs = docs_by_id()
     results = search(query, 5)
-    assert results, f"run_search_docs({query!r}, 5) returned no results; the documents contain these words"
-    assert len(results) <= 5, f"run_search_docs({query!r}, 5) returned {len(results)} results, more than k"
+    assert results, (
+        f"run_search_docs({query!r}, 5) returned no results; the documents contain these words"
+    )
+    assert len(results) <= 5, (
+        f"run_search_docs({query!r}, 5) returned {len(results)} results, more than k"
+    )
     for r in results:
         assert isinstance(r, dict) and {"doc_id", "title", "snippet"} <= set(r), (
             f"each result must be a dict with the keys doc_id, title, snippet; got {r!r}"
@@ -139,7 +145,9 @@ def test_snippets_are_short_and_come_from_the_document(query):
             f"the snippet for {r['doc_id']} is {size} tokens; the limit is {SNIPPET_MAX_TOKENS}. "
             "A search result must be a pointer with a short excerpt, not the document."
         )
-        assert shares_run(r["snippet"], docs[r["doc_id"]]["text"], SNIPPET_SHARED_RUN), (
+        assert shares_run(
+            r["snippet"], docs[r["doc_id"]]["text"], SNIPPET_SHARED_RUN
+        ), (
             f"the snippet for {r['doc_id']} does not quote its document: no "
             f"{SNIPPET_SHARED_RUN} consecutive words of it occur in the document.\n"
             f"snippet: {r['snippet']!r}"
@@ -151,7 +159,9 @@ def test_a_word_found_in_one_document_finds_that_document():
     that document and its snippet contains the word."""
     for term, doc_id in single_document_terms():
         results = search(term, 3)
-        assert results, f"run_search_docs({term!r}, 3) returned nothing; the word occurs in {doc_id}"
+        assert results, (
+            f"run_search_docs({term!r}, 3) returned nothing; the word occurs in {doc_id}"
+        )
         assert results[0]["doc_id"] == doc_id, (
             f"the word {term!r} occurs only in {doc_id}, but the first result is {results[0]['doc_id']}"
         )
@@ -181,7 +191,9 @@ def test_no_match_is_an_empty_list(query):
 def test_search_is_stable():
     for query in QUERIES[:3]:
         first, second = search(query, 5), search(query, 5)
-        assert first == second, f"two identical calls run_search_docs({query!r}, 5) returned different results"
+        assert first == second, (
+            f"two identical calls run_search_docs({query!r}, 5) returned different results"
+        )
 
 
 # ------------------------------------------------------------- read_doc ---
@@ -189,7 +201,13 @@ def test_search_is_stable():
 
 def read(doc_id: str, start_line: int = 1) -> dict:
     window = adapters.run_read_doc(doc_index(), doc_id, start_line)
-    assert isinstance(window, dict) and {"doc_id", "start_line", "end_line", "total_lines", "text"} <= set(window), (
+    assert isinstance(window, dict) and {
+        "doc_id",
+        "start_line",
+        "end_line",
+        "total_lines",
+        "text",
+    } <= set(window), (
         f"run_read_doc must return a dict with the keys doc_id, start_line, end_line, "
         f"total_lines, text; got {window!r}"
     )
@@ -199,7 +217,9 @@ def read(doc_id: str, start_line: int = 1) -> dict:
 def check_window(window: dict, doc: dict, start_line: int) -> None:
     lines = doc["text"].splitlines()
     doc_id = doc["doc_id"]
-    assert window["doc_id"] == doc_id, f"asked for {doc_id}, the window says doc_id {window['doc_id']!r}"
+    assert window["doc_id"] == doc_id, (
+        f"asked for {doc_id}, the window says doc_id {window['doc_id']!r}"
+    )
     assert window["total_lines"] == len(lines), (
         f"{doc_id}: total_lines is {window['total_lines']}, the file has {len(lines)} lines "
         "(len(text.splitlines()))"
@@ -212,7 +232,9 @@ def check_window(window: dict, doc: dict, start_line: int) -> None:
         f"and total_lines {len(lines)}"
     )
     expected = lines[start_line - 1 : window["end_line"]]
-    assert window["text"].splitlines() == expected or window["text"] == "\n".join(expected), (
+    assert window["text"].splitlines() == expected or window["text"] == "\n".join(
+        expected
+    ), (
         f"{doc_id}: text must be exactly lines {start_line}..{window['end_line']} of the file, "
         f"joined by newlines.\nexpected first line: {expected[0]!r}\n"
         f"got first line:      {(window['text'].splitlines() or [''])[0]!r}"
@@ -225,7 +247,9 @@ def check_window(window: dict, doc: dict, start_line: int) -> None:
 
 
 def test_read_doc_first_window():
-    adapters.run_read_doc(doc_index(), "employee-handbook", 1)  # stub check before anything else
+    adapters.run_read_doc(
+        doc_index(), "employee-handbook", 1
+    )  # stub check before anything else
     for doc in data.load_docs():
         check_window(read(doc["doc_id"], 1), doc, 1)
 
@@ -255,7 +279,9 @@ def test_long_document_needs_several_windows():
 def test_consecutive_windows_cover_the_document_without_gaps():
     """Start at line 1 and keep reading from end_line + 1. Every window is
     valid, and the last one ends at total_lines."""
-    adapters.run_read_doc(doc_index(), "employee-handbook", 1)  # stub check before anything else
+    adapters.run_read_doc(
+        doc_index(), "employee-handbook", 1
+    )  # stub check before anything else
     for doc in data.load_docs():
         total = len(doc["text"].splitlines())
         start, collected, windows = 1, [], 0
@@ -284,7 +310,9 @@ def test_start_line_one_past_the_end_raises():
         adapters.run_read_doc(doc_index(), "pto-policy", total + 1)
 
 
-@pytest.mark.parametrize("doc_id", ["no-such-document", "", "employee-handbook.md", "EMPLOYEE-HANDBOOK"])
+@pytest.mark.parametrize(
+    "doc_id", ["no-such-document", "", "employee-handbook.md", "EMPLOYEE-HANDBOOK"]
+)
 def test_unknown_doc_id_raises(doc_id):
     """doc_id is the file name without .md, compared exactly."""
     with pytest.raises((ValueError, LookupError)):
@@ -293,7 +321,9 @@ def test_unknown_doc_id_raises(doc_id):
 
 def test_read_doc_is_stable():
     first, second = read("it-security-policy", 20), read("it-security-policy", 20)
-    assert first == second, "two identical run_read_doc calls returned different windows"
+    assert first == second, (
+        "two identical run_read_doc calls returned different windows"
+    )
 
 
 # ----------------------------------------------------------------- live ---
@@ -325,7 +355,9 @@ def test_live_doc_questions(live_lm, live_aux, tmp_path):
     questions = eval_slice(load_fixture("doc_questions.json"))
 
     def ask(item: dict) -> dict:
-        config = AgentConfig(max_turns=LIVE_MAX_TURNS, aux_lm=live_aux, workspace=tmp_path / item["id"])
+        config = AgentConfig(
+            max_turns=LIVE_MAX_TURNS, aux_lm=live_aux, workspace=tmp_path / item["id"]
+        )
         session = adapters.run_agent_session(live_lm, None, config)
         result = session.send(item["question"])
         return {
@@ -337,14 +369,18 @@ def test_live_doc_questions(live_lm, live_aux, tmp_path):
             "calls": len(events(session.transcript, "tool_call")),
         }
 
-    adapters.run_search_docs(doc_index(), "policy", 1)  # stub check before any thread starts
+    adapters.run_search_docs(
+        doc_index(), "policy", 1
+    )  # stub check before any thread starts
     with ThreadPoolExecutor(max_workers=LIVE_WORKERS) as pool:
         rows = list(pool.map(ask, questions))
 
     correct = sum(r["correct"] for r in rows)
     needed = -(-len(rows) * SEARCH_DOCS_MIN_ACCURACY // 1)
     over = [r for r in rows if r["tokens"] > SEARCH_DOCS_MAX_RESULT_TOKENS]
-    lines = [f"\nsearch_docs live: {correct} of {len(rows)} correct (need {int(needed)}), model {live_lm.model}"]
+    lines = [
+        f"\nsearch_docs live: {correct} of {len(rows)} correct (need {int(needed)}), model {live_lm.model}"
+    ]
     lines.append(
         f"search_docs and read_doc result tokens per question: max {max(r['tokens'] for r in rows)}, "
         f"mean {sum(r['tokens'] for r in rows) // len(rows)} (limit {SEARCH_DOCS_MAX_RESULT_TOKENS})"
@@ -356,11 +392,16 @@ def test_live_doc_questions(live_lm, live_aux, tmp_path):
             f"{r['calls']} tool calls, status {r['status']}: {r['item']['question']}"
         )
         if not r["correct"]:
-            lines.append(f"       expected one of {r['item']['answers']}; got: {r['text'][:300]!r}")
+            lines.append(
+                f"       expected one of {r['item']['answers']}; got: {r['text'][:300]!r}"
+            )
     report = "\n".join(lines)
     print(report)
     if correct < needed:
-        pytest.fail(f"{correct} of {len(rows)} answers are correct; need at least {int(needed)}.", pytrace=False)
+        pytest.fail(
+            f"{correct} of {len(rows)} answers are correct; need at least {int(needed)}.",
+            pytrace=False,
+        )
     if over:
         ids = ", ".join(f"{r['item']['id']} ({r['tokens']})" for r in over)
         pytest.fail(
