@@ -1,3 +1,5 @@
+import re
+
 from cs329z_hw1.llm import OutputTruncated
 from cs329z_hw1.tokens import count_message_tokens, count_tokens
 from cs329z_hw1.types import (
@@ -126,8 +128,16 @@ class AgentSession:
                 self._append_messages("user", error_msg)
                 continue
 
-            # no tool call, we're done
+            # no tool call, we're done unless reply was incomplete
             if parsed_response.tool_call is None:
+                if is_incomplete_answer(parsed_response.text):
+                    self._append_messages(
+                        "user",
+                        "Continue. Execute the action you just described "
+                        "by emitting a valid tool call.",
+                    )
+                    continue
+
                 status = "done"
                 break
 
@@ -228,3 +238,13 @@ def debug_messages(
             print(content)
 
     print("\n" + "=" * 80)
+
+
+def is_incomplete_answer(text: str) -> bool:
+    patterns = [
+        r"\bi['’]ll (look|search|check|find|read|retrieve)",
+        r"\blet me (look|search|check|find|read)",
+        r"\bi will (look|search|check|find|read)",
+    ]
+
+    return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
