@@ -117,7 +117,7 @@ def parse_response(text: str) -> ParsedResponse:
 
     # remainder has to start with </tool_call>
     post_tool_call_idx = json_start_idx + json_obj_end_idx
-    post_tool_call_str = text_remainder[post_tool_call_idx:]
+    post_tool_call_str = text_remainder[post_tool_call_idx:].lstrip()
     if not post_tool_call_str.startswith(TOOL_CLOSE_TAG):
         return ParsedResponse(text=text, tool_call=None, error=None)
 

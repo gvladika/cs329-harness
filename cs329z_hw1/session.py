@@ -241,10 +241,10 @@ def debug_messages(
 
 
 def is_incomplete_answer(text: str) -> bool:
-    patterns = [
-        r"\bi['’]ll (look|search|check|find|read|retrieve)",
-        r"\blet me (look|search|check|find|read)",
-        r"\bi will (look|search|check|find|read)",
-    ]
+    pattern = (
+        r"\b(i['’]ll|let me|i will)\s+"
+        r"(look|search|check|find|read|retrieve|"
+        r"count|inspect|print|calculate|compute|run|execute)\b"
+    )
 
-    return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
+    return bool(re.search(pattern, text, re.IGNORECASE))

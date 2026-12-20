@@ -47,7 +47,7 @@ class DocsTool:
     def search_docs(self, query: str, k=5) -> None:
         return self._search(query, k)
 
-    def read_doc(self, doc_id: str, start_line=1) -> None:
+    def read_doc(self, doc_id: str, start_line=1) -> DocWindow:
         self._load_docs_lazy()
         doc = self.docs_by_doc_id[doc_id]
         if doc is None:
