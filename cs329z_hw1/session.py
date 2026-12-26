@@ -1,7 +1,9 @@
+import json
 import re
+from typing import List
 
 from cs329z_hw1.llm import OutputTruncated
-from cs329z_hw1.tokens import count_message_tokens, count_tokens
+from cs329z_hw1.tokens import CHARS_PER_TOKEN, count_message_tokens, count_tokens
 from cs329z_hw1.types import (
     AgentConfig,
     AgentResult,
@@ -31,6 +33,8 @@ the information necessary to answer the user's request,
 or an actual tool result indicates that you cannot proceed.
 """
 
+MAX_OUTPUT_TOKENS = 1300
+
 
 class AgentSession:
     def __init__(
@@ -52,6 +56,7 @@ class AgentSession:
     def send(self, user_message: str) -> AgentResult:
         # store user input
         self._append_messages("user", user_message)
+        user_input_idx = len(self.messages) - 1
         self._append_transcript("user", user_message)
 
         total_tokens = 0
@@ -83,8 +88,14 @@ class AgentSession:
             # sum input
             input_tokens = count_message_tokens(self.messages)
 
-            debug_messages(self.messages)
+            # check context size
+            if not input_tokens <= self.config.context_budget:
+                self.compact(user_input_idx)
+                user_input_idx = 2
+                input_tokens = count_message_tokens(self.messages)
+                assert input_tokens <= self.config.context_budget
 
+            # debug_messages(self.messages)
             # LLM invocation
             try:
                 reply = self.lm(self.messages)
@@ -102,7 +113,7 @@ class AgentSession:
                 self._append_messages("assistant", error_msg)
                 continue
 
-            print("debug> LLM reply:" + reply)
+            # print("debug> LLM reply:" + reply)
 
             # sum output and add all to total
             output_tokens = count_tokens(reply)
@@ -158,6 +169,11 @@ class AgentSession:
                 tool_call.name, tool_call.args
             )
 
+            # truncate tool output if too large
+            if count_tokens(tool_result.content) > MAX_OUTPUT_TOKENS:
+                limit = MAX_OUTPUT_TOKENS * CHARS_PER_TOKEN
+                tool_result.content = tool_result.content[:limit]
+
             # append tool result to transcript
             self.transcript.append(
                 {
@@ -195,6 +211,52 @@ class AgentSession:
             self._append_messages("user", tool_msg)
 
         return AgentResult(text=reply, status=status, transcript=self.transcript.copy())
+
+    def compact(self, user_msg_idx: int):
+        print(
+            f"---- compact. total msgs: {len(self.messages)}, user_msg_idx: {user_msg_idx}"
+        )
+        print(f"User msg: {self.messages[user_msg_idx]}")
+
+        compact_prompt: List[dict] = []
+
+        # reserved layout
+        sys_msg: list[dict] = [self.messages[0]]
+        last_user_msg: list[dict] = [self.messages[user_msg_idx]]
+
+        reserved_context = (
+            count_message_tokens(sys_msg)
+            + count_message_tokens(last_user_msg)
+            + count_message_tokens([{"role": "user", "content": "Summary: "}])
+        )
+        if (len(self.messages) - user_msg_idx) > 2:
+            reserved_context += count_message_tokens(self.messages[-2:])
+
+        available_context = self.config.context_budget - reserved_context
+        available_len = available_context * CHARS_PER_TOKEN
+
+        aux_system = f"Summarize the following conversation for an agent that will continue working on it. Preserve user constraints, important facts, decisions, unresolved tasks and relevant tool findings. Summary should be at most {available_len} characters long."
+        compact_prompt.append({"role": "system", "content": aux_system})
+
+        # from sys_msg to last_user_msg
+        msgs_for_summary = []
+        msgs_for_summary.extend(self.messages[1:user_msg_idx])
+        if (len(self.messages) - user_msg_idx) > 2:
+            msgs_for_summary.extend(self.messages[user_msg_idx + 1 : -2])
+        aux_user = f"{json.dumps(msgs_for_summary)}"
+        compact_prompt.append({"role": "user", "content": aux_user})
+
+        summary = self.config.aux_lm(compact_prompt)
+        if len(summary) > available_len:
+            summary = summary[:available_len]
+        new_msgs = []
+        new_msgs.append(self.messages[0])
+        new_msgs.append({"role": "user", "content": f"Summary: {summary}"})
+        new_msgs.append(self.messages[user_msg_idx])
+        if (len(self.messages) - user_msg_idx) > 2:
+            new_msgs.extend(self.messages[-2:])
+
+        self.messages = new_msgs
 
     def transcript(self) -> list[dict]:
         return self.transcript
